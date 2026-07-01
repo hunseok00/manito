@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마니또 결과 확인</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      text-align: center;
+      padding: 28px 24px 20px;
+    }
+    .header h1 { font-size: 1.8rem; margin-bottom: 4px; }
+    .header p { opacity: 0.85; font-size: 0.9rem; }
+    .body { padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: 0.82rem; font-weight: 600; color: #555; margin-bottom: 5px; display: block; }
+    input {
+      width: 100%;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.93rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #667eea; }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .alert {
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      margin-top: 16px;
+      line-height: 1.5;
+    }
+    .alert-error { background: #fff5f5; color: #742a2a; border-left: 4px solid #fc8181; }
+    .alert-warn  { background: #fffbeb; color: #744210; border-left: 4px solid #f6ad55; }
+    .result-card {
+      background: linear-gradient(135deg, #f8f7ff, #fdf2f8);
+      border: 1.5px solid #e9d8fd;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .label { font-size: 0.8rem; color: #888; letter-spacing: 1px; }
+    .manito-name { font-size: 2rem; font-weight: 800; color: #553c9a; margin: 8px 0 4px; }
+    .mission-box {
+      background: white;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+      border: 1.5px dashed #c4b5fd;
+    }
+    .mission-label { font-size: 0.75rem; color: #888; margin-bottom: 6px; }
+    .mission-text { font-size: 1rem; font-weight: 600; color: #333; line-height: 1.5; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <h1>🎯 마니또 확인</h1>
+    <p>이름과 비밀번호를 입력해 마니또를 확인하세요</p>
+  </div>
+  <div class="body">
+    <div id="no-data" style="display:none" class="alert alert-warn">
+      ⚠️ 결과 데이터가 없습니다. 주최자에게 올바른 링크를 받아주세요.
+    </div>
+    <div id="form-area">
+      <div class="form-group">
+        <label class="form-label">이름</label>
+        <input type="text" id="name" placeholder="이름 입력" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호</label>
+        <input type="password" id="pw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') check()" />
+      </div>
+      <button class="btn" onclick="check()">확인하기</button>
+      <div id="result"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function hashStr(str) {
+    str = str.normalize('NFC');
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) {
+      h = ((h << 5) + h) ^ str.charCodeAt(i);
+      h = h >>> 0;
+    }
+    return h.toString(36);
+  }
+
+  var RESULTS = null;
+
+  (function init() {
+    var hash = location.hash.slice(1);
+    if (!hash) {
+      document.getElementById('no-data').style.display = 'block';
+      document.getElementById('form-area').style.display = 'none';
+      return;
+    }
+    try {
+      var json = decodeURIComponent(escape(atob(hash)));
+      RESULTS = JSON.parse(json);
+    } catch(e) {
+      document.getElementById('no-data').style.display = 'block';
+      document.getElementById('form-area').style.display = 'none';
+    }
+  })();
+
+  function check() {
+    var name = document.getElementById('name').value.trim();
+    var pw = document.getElementById('pw').value.trim();
+    var el = document.getElementById('result');
+
+    if (!name || !pw) {
+      el.innerHTML = '<div class="alert alert-error">이름과 비밀번호를 모두 입력해주세요.</div>';
+      return;
+    }
+    if (!RESULTS) {
+      el.innerHTML = '<div class="alert alert-error">데이터를 불러올 수 없습니다.</div>';
+      return;
+    }
+
+    var key = hashStr(name + '||' + pw);
+    var r = RESULTS[key];
+
+    if (!r) {
+      el.innerHTML = '<div class="alert alert-error">이름 또는 비밀번호가 올바르지 않습니다.</div>';
+      return;
+    }
+
+    el.innerHTML =
+      '<div class="result-card">' +
+        '<div class="label">🎯 ' + r.name + '님의 마니또</div>' +
+        '<div class="manito-name">💛 ' + r.manito + '</div>' +
+        '<div class="mission-box">' +
+          '<div class="mission-label">📝 수행해야 할 미션</div>' +
+          '<div class="mission-text">' + r.mission + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+</script>
+</body>
+</html>
